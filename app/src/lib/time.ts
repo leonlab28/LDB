@@ -95,3 +95,9 @@ export function cityOf(tz: string): string {
   const last = tz.split('/').pop() ?? tz;
   return CITY_DE[last] ?? last.replace(/_/g, ' ');
 }
+
+/** Dauer als mm:ss, z. B. für Sprachnachrichten. */
+export function mmss(ms: number): string {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}

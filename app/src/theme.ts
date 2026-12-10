@@ -1,4 +1,4 @@
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 
 const light = {
   bg: '#F6F4F0',
@@ -25,7 +25,9 @@ const dark: typeof light = {
 export type Theme = typeof light;
 
 export function useTheme(): Theme {
-  return useColorScheme() === 'dark' ? dark : light;
+  const scheme = useColorScheme();
+  // Die App ist fest dunkel (app.json: userInterfaceStyle). Im Browser meldet useColorScheme die Systemeinstellung.
+  return Platform.OS === 'web' || scheme === 'dark' ? dark : light;
 }
 
 export const NOTE_COLORS = {

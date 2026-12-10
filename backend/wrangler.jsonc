@@ -7,7 +7,9 @@
 
   // Öffentliche Einstellungen. Geheimnisse (PAIRING_CODE) kommen per `wrangler secret put`, nie hierher.
   "vars": {
-    "REGISTRATION_OPEN": "true"
+    "REGISTRATION_OPEN": "true",
+    // Web-App auf GitHub Pages (CORS-Freigabe). Weitere Herkünfte durch Leerzeichen getrennt.
+    "WEB_ORIGINS": "https://leonlab28.github.io"
   },
 
   "d1_databases": [

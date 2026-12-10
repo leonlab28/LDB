@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <!-- maximum-scale=1: Safari zoomt sonst beim Tippen in Eingabefelder hinein. Zwei-Finger-Zoom bleibt möglich. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+    <title>%WEB_TITLE%</title>
+    <meta name="theme-color" content="#0c0f24" />
+    <meta name="color-scheme" content="dark" />
+    <!-- Als App auf dem Home-Bildschirm: eigenes Fenster ohne Safari-Leisten, Inhalt reicht unter die Statusleiste. -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="LDB" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        background: #0c0f24;
+      }
+      body {
+        overflow: hidden;
+        overscroll-behavior: none;
+        /* Fühlt sich an wie eine App: kein Markieren, kein Lupen- oder Kontextmenü beim Gedrückthalten. */
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+      }
+      input,
+      textarea {
+        -webkit-user-select: text;
+        user-select: text;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>LDB braucht JavaScript.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

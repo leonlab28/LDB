@@ -57,14 +57,40 @@ async function handle(req: Request, env: Env): Promise<Response> {
   throw new HttpError(pathMatched ? 405 : 404, pathMatched ? "Methode nicht erlaubt" : "Nicht gefunden");
 }
 
+// CORS für die Web-App (GitHub Pages). Die App sendet den Geräteschlüssel im Authorization-Header, keine Cookies.
+const CORS_ALLOW = {
+  "access-control-allow-methods": "GET, POST, PUT, DELETE",
+  "access-control-allow-headers": "authorization, content-type, x-ldb-meta",
+  "access-control-max-age": "7200",
+};
+
+function allowedOrigin(req: Request, env: Env): string | null {
+  const origin = req.headers.get("origin");
+  if (!origin) return null;
+  return (env.WEB_ORIGINS ?? "").split(/[\s,]+/).includes(origin) ? origin : null;
+}
+
+function withCors(res: Response, origin: string | null): Response {
+  if (!origin) return res;
+  const out = new Response(res.body, res);
+  out.headers.set("access-control-allow-origin", origin);
+  out.headers.append("vary", "Origin");
+  return out;
+}
+
 export default {
   async fetch(req, env): Promise<Response> {
+    const origin = allowedOrigin(req, env);
+    if (req.method === "OPTIONS") {
+      if (!origin) return new Response(null, { status: 403 });
+      return withCors(new Response(null, { status: 204, headers: CORS_ALLOW }), origin);
+    }
     try {
-      return await handle(req, env);
+      return withCors(await handle(req, env), origin);
     } catch (err) {
-      if (err instanceof HttpError) return json({ error: err.message }, err.status);
+      if (err instanceof HttpError) return withCors(json({ error: err.message }, err.status), origin);
       console.error(err);
-      return json({ error: "Interner Fehler" }, 500);
+      return withCors(json({ error: "Interner Fehler" }, 500), origin);
     }
   },
 

@@ -1,6 +1,9 @@
 # iPhone-App
 
-Expo SDK 58 (React Native, TypeScript). Entwicklung unter Windows, Test auf dem iPhone mit **Expo Go**, Builds und TestFlight über **EAS** in der Cloud. Ein Mac wird nicht gebraucht.
+Expo SDK 58 (React Native, TypeScript). Entwicklung unter Windows, Test auf dem iPhone mit **Expo Go**. Zwei Wege aufs iPhone, beide ohne Mac:
+
+- **Web-App** auf dem Home-Bildschirm, gebaut und veröffentlicht von GitHub Pages: kostenlos, Updates sofort, aber ohne Widgets. Siehe [Web-App über GitHub Pages](#web-app-über-github-pages).
+- **Native App** über TestFlight, gebaut von EAS in der Cloud: 99 €/Jahr, Builds laufen nach 90 Tagen ab. Siehe [Veröffentlichen über TestFlight](#veröffentlichen-über-testflight).
 
 ```
 src/App.tsx          Rahmen: Sitzung laden, Koppeln oder Dashboard, Abgleich jede Minute
@@ -15,6 +18,8 @@ src/lib/session.ts   Geräteschlüssel + gemeinsames Geheimnis im Schlüsselbund
 src/lib/api.ts       API-Client: verschlüsselt vor dem Senden, entschlüsselt nach dem Laden
 src/lib/photos.ts    Fotos auswählen, verkleinern, verschlüsselt hochladen
 src/lib/voice.ts     Sprachnachricht: gedrückt halten zum Aufnehmen, abspielen
+*.web.ts(x)          Web-Varianten, siehe unten
+public/              Vorlage index.html, Web-Manifest und Symbole für die Web-App
 ```
 
 ## Entwickeln (Windows, PowerShell)
@@ -41,6 +46,59 @@ Jeder Testlauf koppelt Testgeräte, nach drei Läufen greift das Limit von 3 Ger
 ```powershell
 npx wrangler d1 execute ldb --local --command "DELETE FROM devices"
 ```
+
+## Web-App über GitHub Pages
+
+Dieselbe App als Web-App (PWA) für den Home-Bildschirm: **https://leonlab28.github.io/LDB/**. Der Workflow [`.github/workflows/web.yml`](../.github/workflows/web.yml) baut sie bei jedem Push auf `main`, der `app/` ändert, prüft Typen und Verschlüsselung und veröffentlicht. Pull Requests werden nur gebaut.
+
+Wo sich Browser und iPhone-App unterscheiden, liegt eine `.web.ts`-Datei neben der nativen. Der Web-Build nimmt automatisch diese.
+
+| Datei | iPhone-App | Web-App |
+|---|---|---|
+| `lib/secrets` | Schlüsselbund | IndexedDB |
+| `lib/voice` | expo-audio, Datei im Cache-Ordner | MediaRecorder, nur im Arbeitsspeicher (AAC/M4A wie nativ) |
+| `lib/photos` | Image-Picker, Image-Manipulator | Dateiauswahl, Canvas direkt in Zielgröße (iOS begrenzt Canvas auf ~16 MP) |
+| `dashboard/MiniMap` | Apple Maps | Kartenkacheln von CARTO (OpenStreetMap), Zoom über +/− |
+| `lib/dialog` | `Alert` | `alert` / `confirm` |
+
+### Einmalig einrichten
+
+1. Auf GitHub: **Settings › Pages › Build and deployment › Source: „GitHub Actions“**.
+2. Backend neu deployen, damit es Anfragen aus dem Browser beantwortet. `WEB_ORIGINS` steht in `backend/wrangler.jsonc` schon auf `https://leonlab28.github.io`. Zum Koppeln muss `REGISTRATION_OPEN` auf `"true"` stehen.
+   ```powershell
+   cd LDB\backend
+   npm run deploy
+   ```
+3. Änderungen auf `main` bringen. Unter **Actions › Web-App** läuft der Build, danach ist die Adresse erreichbar.
+
+### Installieren und koppeln (auf jedem iPhone)
+
+1. Die Adresse in **Safari** öffnen, **Teilen › Zum Home-Bildschirm**, „Als Web-App öffnen“ eingeschaltet lassen.
+2. LDB **vom Home-Bildschirm** öffnen und erst dort den Kopplungslink einfügen. Safari und die Home-Bildschirm-App speichern getrennt; eine Kopplung im Safari-Tab landet nicht in der App. Die App weist darauf hin, wenn sie im Tab läuft.
+3. Mikrofon, Fotos und Standort fragt iOS beim ersten Benutzen ab.
+4. Wenn beide gekoppelt sind: `REGISTRATION_OPEN` wieder auf `"false"`, `npm run deploy`.
+
+Web-App-Kopplungen zählen zu den höchstens 3 Geräten pro Person und heißen auf dem Server „Web-App“. Alte Kopplungen aufräumen wie unten unter TestFlight beschrieben.
+
+### Updates
+
+Push auf `main`: nach ein bis zwei Minuten online. Geöffnete Apps laden die neue Version beim nächsten Start. Dazu LDB im App-Umschalter ganz schließen und neu öffnen. GitHub Pages hält die Startseite bis zu 10 Minuten im Cache. Kopplung und Inhalte bleiben erhalten.
+
+### Lokal
+
+```powershell
+npm run web          # Web-App im Browser auf dem Laptop, http://localhost:8081
+npm run build:web    # Ordner dist/, wie auf GitHub Pages, aber ohne /LDB/ davor
+```
+
+Gegen das lokale Backend: siehe [cloudflare-setup.md → Lokal entwickeln](../docs/cloudflare-setup.md#lokal-entwickeln).
+
+### Was die Web-App nicht kann
+
+- **Widgets** auf Home- und Sperrbildschirm. Dafür braucht es die native App.
+- **Ohne Netz starten.** Es gibt keinen Service Worker, offline bleibt der Bildschirm leer.
+- **Push-Mitteilungen** sind noch offen. Möglich wären sie ab iOS 16.4 für Apps auf dem Home-Bildschirm: Service Worker plus Web Push im Backend statt APNs.
+- **Gleicher Schutz des Schlüssels.** Wer die ausgelieferten Dateien ändern kann, kommt bei jedem Start an den Schlüssel. Siehe [encryption.md → Web-App](../docs/encryption.md#web-app-jeder-start-ist-ein-update).
 
 ## Veröffentlichen über TestFlight
 
@@ -111,7 +169,9 @@ Wird nicht gebraucht, weder für Build noch für Upload oder Signierung. Nützli
 
 Fertig, Ende-zu-Ende verschlüsselt: Koppeln, Uhr und Zeitzone drüben (folgt automatisch dem iPhone), Ampel manuell mit Dauer, Emoji und Notiz, Post-its (anheften, erledigt, löschen, 👀), Foto-Dump (mehrere Fotos auf einmal, Vorschau, Vollbild, Herz, löschen), Sprachnachricht (gedrückt halten zum Aufnehmen, abspielen, angehört), Minikarte mit Standort (gerundet, pausierbar), zwei Skins (Standard, ICC).
 
-Automatisch geprüft: Typprüfung, Verschlüsselung gegen die Testvektoren, App-Schicht gegen einen lokalen Worker, iOS-Bündel.
+Läuft auch als Web-App (GitHub Pages) mit denselben Funktionen, Karte über CARTO statt Apple Maps.
+
+Automatisch geprüft: Typprüfung, Verschlüsselung gegen die Testvektoren, App-Schicht gegen einen lokalen Worker, iOS-Bündel. Bei jedem Push zusätzlich der Web-Build (GitHub Actions).
 
 Offen:
 
@@ -119,6 +179,6 @@ Offen:
 - Kalender (Kachel und Pop-up sind Platzhalter)
 - Ampel-Wochenplan: Eingabe und Auswertung
 - Widgets (WidgetKit, Swift über `expo-apple-targets`; braucht einen Development-Build statt Expo Go)
-- Push-Mitteilungen (Inhalt neutral halten, Apple sieht ihn)
+- Push-Mitteilungen (nativ: Inhalt neutral halten, Apple sieht ihn; Web-App: Web Push, Inhalt für Apple verschlüsselt)
 - Kopplung per QR-Code
 - Hinweis: Die Karte lädt Apple-Maps-Kacheln für den Standort des Partners; Apple sieht damit ungefähr, welche Gegend angezeigt wird.

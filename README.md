@@ -1,16 +1,17 @@
 # LDB · Long Distance Boyfriends
 
-Private iPhone-App für zwei: Uhrzeit und Wetter beim anderen, Ampel-Status, Sprach-Slot, 24-h-Foto-Dump, Post-its, Kalender, Minikarte. Nicht im App Store.
+Private iPhone-App für zwei, auch als Web-App für den Home-Bildschirm: Uhrzeit und Wetter beim anderen, Ampel-Status, Sprach-Slot, 24-h-Foto-Dump, Post-its, Kalender, Minikarte. Nicht im App Store.
 
 ```
 backend/   Cloudflare Worker (TypeScript) + D1 + R2 + Cron
-app/       iPhone-App (Expo / React Native, TypeScript)
+app/       iPhone-App (Expo / React Native, TypeScript), auch als Web-App
 docs/      Anleitungen
+.github/   Workflow: Web-App bauen und auf GitHub Pages veröffentlichen
 ```
 
 ## Sicherheit
 
-Alle Inhalte sind **Ende-zu-Ende verschlüsselt**. Die iPhones teilen ein Geheimnis, das nie beim Server landet; Cloudflare speichert nur Chiffrate und sieht keine Namen, Texte, Fotos, Sprachnachrichten oder Standorte. Was der Server trotzdem sieht und wo die echten Schwachstellen liegen: [docs/encryption.md](docs/encryption.md).
+Alle Inhalte sind **Ende-zu-Ende verschlüsselt**. Die iPhones teilen ein Geheimnis, das nie beim Server landet; Cloudflare speichert nur Chiffrate und sieht keine Namen, Texte, Fotos, Sprachnachrichten oder Standorte. Was der Server trotzdem sieht und wo die echten Schwachstellen liegen: [docs/encryption.md](docs/encryption.md). Bei der Web-App kann zusätzlich jeder, der die ausgelieferten Dateien auf GitHub ändern kann, den Schlüssel abgreifen.
 
 ## Backend
 
@@ -18,6 +19,7 @@ Alle Inhalte sind **Ende-zu-Ende verschlüsselt**. Die iPhones teilen ein Geheim
 - Anmeldung ohne Konten: jedes Gerät koppelt sich einmal per Kopplungslink und bekommt einen eigenen Geräteschlüssel. Der Server speichert nur dessen SHA-256-Hash.
 - 24-h-Regel: Jede Abfrage blendet Abgelaufenes sofort aus; der stündliche Cron löscht es aus D1 und R2.
 - Der Server nimmt nur Umschläge an (verschlüsselte Daten im LDB-Format) und lehnt Klartext ab.
+- Browser-Anfragen (Web-App) beantwortet er nur für die Herkünfte in `WEB_ORIGINS` (CORS).
 
 ### API (alles außer `health` und `register` braucht `Authorization: Bearer <Geräteschlüssel>`)
 
@@ -38,4 +40,4 @@ Alle Inhalte sind **Ende-zu-Ende verschlüsselt**. Die iPhones teilen ein Geheim
 
 ## App
 
-Siehe [app/README.md](app/README.md). Expo (React Native, TypeScript): Entwicklung unter Windows, Test auf dem iPhone mit Expo Go, iOS-Builds und TestFlight über EAS in der Cloud. Kein Mac nötig.
+Siehe [app/README.md](app/README.md). Expo (React Native, TypeScript): Entwicklung unter Windows, Test auf dem iPhone mit Expo Go. Aufs iPhone als Web-App über GitHub Pages (https://leonlab28.github.io/LDB/, ohne Widgets) oder nativ über TestFlight (EAS in der Cloud). Kein Mac nötig.

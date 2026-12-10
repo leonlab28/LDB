@@ -1,0 +1,60 @@
+# Web-App (PWA) auf GitHub Pages: baut bei jedem Push auf main, der app/ ändert, und veröffentlicht unter
+# https://<Konto>.github.io/<Repo>/. Pull Requests werden nur gebaut und geprüft, nicht veröffentlicht.
+# Einmalig nötig: Settings › Pages › Source: „GitHub Actions“.
+name: Web-App
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/web.yml']
+  pull_request:
+    paths: ['app/**', '.github/workflows/web.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # Pages liefert unter /<Repo>/ aus. Der Pfad gilt nur für diesen Build: In app.json würde er auch die
+      # Asset-Pfade im iOS-Bündel verändern.
+      - name: Basis-Pfad setzen
+        run: jq --arg base "/${GITHUB_REPOSITORY#*/}" '.expo.experiments.baseUrl = $base' app.json > app.web.json && mv app.web.json app.json
+      - run: npx expo export --platform web
+        env:
+          EXPO_NO_TELEMETRY: 1
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: app/dist
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

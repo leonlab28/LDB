@@ -87,7 +87,7 @@ Kosten: alles im Gratis-Rahmen (Workers 100.000 Anfragen/Tag, D1 5 GB, R2 10 GB 
 
 ## Teil 5: Später, wenn beide iPhones gekoppelt sind
 
-1. In `wrangler.jsonc` `"REGISTRATION_OPEN": "true"` auf `"false"` setzen.
+1. In `wrangler.jsonc` `"REGISTRATION_OPEN": "true"` auf `"false"` setzen. Gilt auch für Kopplungen der Web-App; die braucht zusätzlich `WEB_ORIGINS` (steht schon in `wrangler.jsonc`, siehe [app/README.md → Web-App](../app/README.md#web-app-über-github-pages)).
 2. `npm run deploy`. Ab jetzt kann sich kein weiteres Gerät mehr koppeln, auch nicht mit dem Code.
 3. Geht ein iPhone verloren: Gerät löschen **und** Schlüssel wechseln, denn auf dem iPhone liegt das gemeinsame Geheimnis. Ablauf: [encryption.md → Schlüsselwechsel](encryption.md#schlüsselwechsel-zb-iphone-verloren).
 
@@ -103,3 +103,5 @@ npm run test:vectors                     # Verschlüsselungsformat gegen die Tes
 npx wrangler d1 execute ldb --local --command "DELETE FROM devices"   # Testgeräte entfernen (max. 3 pro Person)
 npm run typecheck
 ```
+
+Die Web-App lokal gegen dieses Backend testen (`npm run web` im Ordner `app`, läuft auf http://localhost:8081): `.dev.vars` braucht die Zeile `WEB_ORIGINS=http://localhost:8081` (steht in `.dev.vars.example`, ältere Kopien ergänzen), sonst blockiert der Browser die Antworten (CORS).

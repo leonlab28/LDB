@@ -7,6 +7,7 @@ import {
   KeyboardAvoidingView,
   type LayoutChangeEvent,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -161,6 +162,13 @@ function withOrigin(ref: { current: Measurable | null }, fn?: () => void) {
   return () => {
     const node = ref.current;
     if (!node) return fn();
+    // Web: measureInWindow antwortet erst im nächsten Takt. Die Aktion muss aber noch im Tipp-Ereignis laufen,
+    // sonst blockiert Safari Fotoauswahl und Audio-Wiedergabe. Deshalb hier gleich messen.
+    if (Platform.OS === 'web') {
+      const r = (node as unknown as Element).getBoundingClientRect?.();
+      if (r && r.width > 0 && r.height > 0) lastOrigin = { rect: { x: r.left, y: r.top, w: r.width, h: r.height }, at: Date.now() };
+      return fn();
+    }
     node.measureInWindow((x, y, w, h) => {
       if (w > 0 && h > 0) lastOrigin = { rect: { x, y, w, h }, at: Date.now() };
       fn();

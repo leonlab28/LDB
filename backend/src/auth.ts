@@ -10,6 +10,12 @@ export interface Env {
   PAIRING_CODE?: string;
   /** "true", solange neue Geräte gekoppelt werden dürfen. Danach auf "false" stellen und neu deployen. */
   REGISTRATION_OPEN?: string;
+  /**
+   * Herkünfte der Web-App, die die API aus dem Browser aufrufen dürfen (CORS), durch Leerzeichen getrennt,
+   * z. B. "https://leonlab28.github.io". Schutz bietet das nicht, das leistet der Geräteschlüssel; ohne Freigabe
+   * blockiert der Browser aber die Antworten.
+   */
+  WEB_ORIGINS?: string;
 }
 
 export type PersonId = "a" | "b";
