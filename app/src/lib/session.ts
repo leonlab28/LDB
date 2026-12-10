@@ -1,11 +1,10 @@
-import * as SecureStore from 'expo-secure-store';
 import { b64u } from './bytes';
 import { deriveKeys, type Person } from './crypto';
+import { deleteSecret, readSecret, writeSecret } from './secrets';
 
 /**
- * Alles, was dieses iPhone zum Arbeiten braucht. Liegt nur im Schlüsselbund, nur auf diesem Gerät
- * (wird nicht in Backups oder auf neue iPhones übertragen) und ist nach dem ersten Entsperren lesbar,
- * damit spätere Widgets darauf zugreifen können.
+ * Alles, was dieses iPhone zum Arbeiten braucht. Liegt in der App im Schlüsselbund (secrets.ts),
+ * in der Web-App in IndexedDB (secrets.web.ts), jeweils nur auf diesem Gerät.
  */
 export interface Session {
   server: string;
@@ -24,9 +23,6 @@ interface Stored {
 }
 
 const KEY = 'ldb.session';
-const OPTIONS: SecureStore.SecureStoreOptions = {
-  keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
-};
 
 function toSession(s: Stored): Session {
   return {
@@ -39,7 +35,7 @@ function toSession(s: Stored): Session {
 }
 
 export async function loadSession(): Promise<Session | null> {
-  const raw = await SecureStore.getItemAsync(KEY, OPTIONS);
+  const raw = await readSecret(KEY);
   if (!raw) return null;
   try {
     return toSession(JSON.parse(raw) as Stored);
@@ -50,10 +46,10 @@ export async function loadSession(): Promise<Session | null> {
 
 export async function saveSession(s: { server: string; person: Person; deviceKey: string; secret: Uint8Array }): Promise<Session> {
   const stored: Stored = { v: 1, server: s.server, person: s.person, deviceKey: s.deviceKey, secret: b64u.encode(s.secret) };
-  await SecureStore.setItemAsync(KEY, JSON.stringify(stored), OPTIONS);
+  await writeSecret(KEY, JSON.stringify(stored));
   return toSession(stored);
 }
 
 export async function clearSession(): Promise<void> {
-  await SecureStore.deleteItemAsync(KEY, OPTIONS);
+  await deleteSecret(KEY);
 }

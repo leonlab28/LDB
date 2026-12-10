@@ -1,3 +1,5 @@
 # Kopieren nach .dev.vars (wird nicht eingecheckt) für `npm run dev`.
 # Abgeleitet aus dem Test-Geheimnis in docs/crypto-test-vectors.json. Nur lokal verwenden!
 PAIRING_CODE=jA5Cu3mOETCWWsWmHuvMqGjjonG1WSSgwh6qsc5YarU
+# Für die Web-App im Browser (npm run web im Ordner app). Ersetzt lokal den Wert aus wrangler.jsonc.
+WEB_ORIGINS=http://localhost:8081

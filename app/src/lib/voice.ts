@@ -11,6 +11,8 @@ import { File, Paths } from 'expo-file-system';
 import { useRef, useState } from 'react';
 import type { Api } from './api';
 
+export { mmss } from './time';
+
 const MIN_MS = 700;
 const MAX_MS = 3 * 60_000;
 
@@ -111,9 +113,4 @@ export async function playPartnerVoice(api: Api, id: string, onEnd: () => void):
     }
   });
   player.play();
-}
-
-export function mmss(ms: number): string {
-  const s = Math.max(0, Math.round(ms / 1000));
-  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }

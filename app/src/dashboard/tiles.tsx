@@ -1,7 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { PhotoImage } from '../components/PhotoThumb';
 import { ICC_PAD, Label, Sub, Tile } from '../design/Glass';
 import { CameraIcon, MicIcon, NoteIcon, PlayIcon, PlusIcon, StopIcon } from '../design/Icons';
@@ -9,6 +8,7 @@ import { useIcc } from '../design/skin';
 import { Stamped } from '../skins/icc/Stamped';
 import { Led } from '../design/Led';
 import { C, F, LAMP, LAMP_LABEL, NOTE_ACCENT } from '../design/tokens';
+import { showError } from '../lib/dialog';
 import { distanceKm, roundCoord } from '../lib/geo';
 import { currentLight } from '../lib/light';
 import { pickAndSharePhotos } from '../lib/photos';
@@ -17,6 +17,7 @@ import type { LightState } from '../lib/types';
 import { mmss, playPartnerVoice, stopVoice, useHoldToRecord } from '../lib/voice';
 import * as ExpoLocation from 'expo-location';
 import { sendsReceipts, type DashCtx } from './context';
+import { MiniMap } from './MiniMap';
 
 type TileProps = { c: DashCtx; style: StyleProp<ViewStyle> };
 
@@ -51,7 +52,7 @@ export function PhotosTile({ c, style }: TileProps) {
       if (n) c.toast(n === 1 ? 'Foto geteilt' : `${n} Fotos geteilt`);
       c.refresh();
     } catch (e) {
-      Alert.alert('Hat nicht geklappt', e instanceof Error ? e.message : String(e));
+      showError('Hat nicht geklappt', e instanceof Error ? e.message : String(e));
       c.refresh();
     } finally {
       setProgress(null);
@@ -377,26 +378,6 @@ export async function shareLocationNow(c: DashCtx) {
   await c.api.putLocation({ lat: roundCoord(pos.coords.latitude), lon: roundCoord(pos.coords.longitude) });
 }
 
-export function MiniMap({ lat, lon, interactive = false }: { lat: number; lon: number; interactive?: boolean }) {
-  return (
-    <MapView
-      style={StyleSheet.absoluteFill}
-      pointerEvents={interactive ? 'auto' : 'none'}
-      userInterfaceStyle="dark"
-      scrollEnabled={interactive}
-      zoomEnabled={interactive}
-      rotateEnabled={false}
-      pitchEnabled={false}
-      showsPointsOfInterests={false}
-      region={{ latitude: lat, longitude: lon, latitudeDelta: 0.06, longitudeDelta: 0.06 }}
-    >
-      <Marker coordinate={{ latitude: lat, longitude: lon }} anchor={{ x: 0.5, y: 0.5 }}>
-        <View style={styles.pin} />
-      </Marker>
-    </MapView>
-  );
-}
-
 export function MapTile({ c, style }: TileProps) {
   const loc = opened(c.view?.location);
   const pos = loc && !loc.paused ? loc : null;
@@ -503,7 +484,6 @@ const styles = StyleSheet.create({
   noteText: { color: C.fg, fontSize: 15, lineHeight: 20 },
   noteRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   noteLine: { flex: 1, color: C.fg2, fontSize: 13 },
-  pin: { width: 14, height: 14, borderRadius: 7, backgroundColor: C.amber, borderWidth: 2, borderColor: '#fff' },
   mapShade: { position: 'absolute', left: 0, right: 0, top: 0, height: '60%' },
   mapInner: { position: 'absolute', left: 0, right: 0, top: 0, padding: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
   mapSub: { color: C.fg, fontSize: 13, marginTop: 4 },

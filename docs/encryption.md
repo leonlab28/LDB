@@ -7,7 +7,7 @@ Ziel: Wer Zugriff auf das Cloudflare-Konto bekommt (oder auf Cloudflare selbst),
 | Schicht | Schutz | Schützt gegen |
 |---|---|---|
 | Transport | HTTPS (TLS 1.3, von iOS erzwungen) | WLAN, Provider, alles zwischen iPhone und Cloudflare |
-| Inhalte | Ende-zu-Ende: ChaCha20-Poly1305 auf dem iPhone, Schlüssel nur in den iPhone-Schlüsselbunden | Cloudflare, jeden mit Zugang zum Cloudflare-Konto, einen manipulierten Worker |
+| Inhalte | Ende-zu-Ende: ChaCha20-Poly1305 auf dem iPhone, Schlüssel nur in den iPhone-Schlüsselbunden (Web-App: IndexedDB, siehe unten) | Cloudflare, jeden mit Zugang zum Cloudflare-Konto, einen manipulierten Worker |
 | Anmeldung | Geräteschlüssel (32 Byte), Server speichert nur SHA-256 | gestohlene Datenbank: damit kann man sich nicht anmelden |
 
 ## Was der Server trotzdem sieht
@@ -17,7 +17,7 @@ Ehrlich aufgelistet:
 - **Metadaten:** welche Person (a/b), wann etwas hochgeladen, gesehen, angehört wurde, wie viele Fotos und Notizen es gibt.
 - **Größen:** Fotos und Sprachnachrichten verraten ihre ungefähre Größe. JSON-Inhalte werden auf 64-Byte-Blöcke aufgefüllt, Text verrät also nur grob seine Länge.
 - **IP-Adressen:** Cloudflare kann daraus die Stadt schätzen. Die Rundung des Standorts schützt also vor allem gegenüber Dritten, nicht gegenüber Cloudflare.
-- **Gerätenamen** bei der Kopplung: die App sendet nur „iPhone“.
+- **Gerätenamen** bei der Kopplung: die App sendet nur „iPhone“, die Web-App „Web-App“.
 
 ## Was ein Angreifer im Cloudflare-Konto kann
 
@@ -33,6 +33,22 @@ Wer die App ausliefern kann, kann eine Version bauen, die den Schlüssel abgreif
 2. Expo-Konto (baut und signiert die App)
 3. GitHub (Quellcode)
 4. Cloudflare (wegen Löschen und Dienstausfall)
+
+## Web-App: jeder Start ist ein Update
+
+Für die Web-App auf GitHub Pages gilt dasselbe, nur schärfer: Sie lädt ihren Code bei jedem Start von `https://leonlab28.github.io/LDB/`. Wer dort andere Dateien ausliefern kann, bekommt den Schlüssel beim nächsten Öffnen, ohne Build, ohne TestFlight und ohne sichtbares Update. Das kann:
+
+1. wer auf `main` pushen oder `.github/workflows/web.yml` ändern kann (GitHub-Konto mit Passkey schützen),
+2. wer eine im Build verwendete GitHub Action oder ein npm-Paket aus `app/package-lock.json` manipuliert,
+3. GitHub selbst.
+
+Apple und Expo sind an der Web-App nicht beteiligt, Cloudflare bleibt auch hier nur für Löschen und Ausfall wichtig.
+
+Weitere Unterschiede zur iPhone-App:
+
+- **Ablage des Schlüssels:** IndexedDB statt Schlüsselbund. Jedes Skript, das unter `https://leonlab28.github.io` läuft, kann ihn lesen, auch das **anderer GitHub-Pages-Seiten dieses Kontos**: Sie teilen sich diese Herkunft. Unter dem Konto deshalb keine weiteren Pages-Seiten mit fremdem Code veröffentlichen, oder der Web-App eine eigene Domain geben (dann gehört auch die Domain-Verwaltung zu den wichtigen Konten).
+- **Karte:** Kacheln von CARTO (Daten: OpenStreetMap) statt Apple Maps. CARTO sieht ungefähr, welche Gegend angezeigt wird, und die IP-Adresse.
+- **CORS:** Der Worker beantwortet Browser-Anfragen nur für die Herkünfte in `WEB_ORIGINS`. Das ist kein Schutz (den leistet der Geräteschlüssel), ohne Freigabe blockiert der Browser aber die Antworten.
 
 ---
 

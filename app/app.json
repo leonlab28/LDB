@@ -8,7 +8,8 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "platforms": [
-      "ios"
+      "ios",
+      "web"
     ],
     "ios": {
       "bundleIdentifier": "com.leonlab28.ldb",
@@ -38,6 +39,15 @@
           "microphonePermission": "LDB nimmt nur auf, solange du die Sprach-Kachel gedrückt hältst. Die Nachricht wird verschlüsselt verschickt."
         }
       ]
-    ]
+    ],
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "LDB",
+      "shortName": "LDB",
+      "lang": "de",
+      "backgroundColor": "#0c0f24",
+      "favicon": "./assets/icon.png"
+    }
   }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, PanResponder, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, PanResponder, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { PhotoImage } from '../components/PhotoThumb';
 import { Chip, Label, PillButton, Popup, Sub } from '../design/Glass';
 import { CloseIcon } from '../design/Icons';
@@ -7,11 +7,13 @@ import { Led } from '../design/Led';
 import { C, F, LAMP, LAMP_LABEL, NOTE_ACCENT } from '../design/tokens';
 import { distanceKm } from '../lib/geo';
 import { currentLight, nextLocalTime } from '../lib/light';
+import { confirmDestructive, showError } from '../lib/dialog';
 import { pickAndSharePhotos } from '../lib/photos';
 import { agoLabel, formatClock, remainingLabel } from '../lib/time';
 import type { LightState, NoteColor } from '../lib/types';
 import { sendsReceipts, type DashCtx, type PopupKind } from './context';
-import { Lamps, MiniMap, shareLocationNow } from './tiles';
+import { MiniMap } from './MiniMap';
+import { Lamps, shareLocationNow } from './tiles';
 import { LinearGradient } from 'expo-linear-gradient';
 import { PLATE } from '../design/Glass';
 import { SKINS, useIcc, useSkin } from '../design/skin';
@@ -63,7 +65,7 @@ function PhotosPopup({ c, visible, onClose }: P) {
       const n = await pickAndSharePhotos(c.api, null, (d, t) => setAdding(`${d}/${t}`));
       if (n) c.toast(n === 1 ? 'Foto geteilt' : `${n} Fotos geteilt`);
     } catch (e) {
-      Alert.alert('Hat nicht geklappt', e instanceof Error ? e.message : String(e));
+      showError('Hat nicht geklappt', e instanceof Error ? e.message : String(e));
     } finally {
       setAdding(null);
       c.refresh();
@@ -71,10 +73,9 @@ function PhotosPopup({ c, visible, onClose }: P) {
   }
 
   function remove(id: string) {
-    Alert.alert('Foto löschen?', 'Es verschwindet sofort auch bei deinem Freund.', [
-      { text: 'Abbrechen', style: 'cancel' },
-      { text: 'Löschen', style: 'destructive', onPress: () => c.api.deletePhoto(id).then(c.refresh, (e) => c.toast(String(e))) },
-    ]);
+    confirmDestructive('Foto löschen?', 'Es verschwindet sofort auch bei deinem Freund.', 'Löschen', () =>
+      c.api.deletePhoto(id).then(c.refresh, (e) => c.toast(String(e))),
+    );
   }
 
   return (
@@ -577,10 +578,7 @@ export function SettingsPopup({
         title="Abmelden"
         kind="danger"
         onPress={() =>
-          Alert.alert('Abmelden?', 'Der Schlüssel wird von diesem iPhone gelöscht. Zum erneuten Koppeln brauchst du den Kopplungslink.', [
-            { text: 'Abbrechen', style: 'cancel' },
-            { text: 'Abmelden', style: 'destructive', onPress: onLogout },
-          ])
+          confirmDestructive('Abmelden?', 'Der Schlüssel wird von diesem iPhone gelöscht. Zum erneuten Koppeln brauchst du den Kopplungslink.', 'Abmelden', onLogout)
         }
       />
     </Popup>

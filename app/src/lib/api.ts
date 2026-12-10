@@ -1,5 +1,6 @@
 import { fetch } from 'expo/fetch';
 import { deriveKeys, type PairingLink } from './crypto';
+import { DEVICE_NAME } from './device';
 import type { Session } from './session';
 import type { Light, Location, NoteBody, PhotoMeta, Profile, RawSnapshot, View, VoiceMeta } from './types';
 import { newId, openBytes, openValue, sealBytes, sealValue } from './vault';
@@ -56,7 +57,7 @@ async function request(
 export async function registerDevice(link: PairingLink): Promise<string> {
   const { pairingCode } = deriveKeys(link.secret);
   const res = await request(link.server, 'POST', '/v1/devices/register', {
-    json: { pairing_code: pairingCode, person: link.person, device_name: 'iPhone' },
+    json: { pairing_code: pairingCode, person: link.person, device_name: DEVICE_NAME },
   });
   return ((await res.json()) as { device_key: string }).device_key;
 }
